@@ -1,0 +1,106 @@
+[
+  {
+    "scope": "events:read",
+    "title": "活动公开信息",
+    "class": "read",
+    "data_range": "活动 ID、标题、简介、起止时间、场地名称、报名状态；不含报名人名单、联系方式与任何费用字段",
+    "requires_member_authorization": false,
+    "default_granted_to": "企业应用与已备案合作方应用"
+  },
+  {
+    "scope": "events:write",
+    "title": "活动创建与发布",
+    "class": "write",
+    "data_range": "本 org 名下活动的草稿、发布、取消、名额与报名配置；写入限于 org_id 等于应用所属会员企业",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "bookings:read",
+    "title": "空间预订记录",
+    "class": "read",
+    "data_range": "本 org 名下预订：预订 ID、空间 ID、起止时间、人数、状态；不含金额、支付状态与合同条款",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "bookings:write",
+    "title": "空间预订写入",
+    "class": "write",
+    "data_range": "创建、改期、取消本 org 预订；不可跨 org，不可改他人预订",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "company_profile:read",
+    "title": "企业公开档案",
+    "class": "read",
+    "data_range": "企业名、行业、规模区间、注册地城市、官网、简介；不含联系人手机、邮箱、证件与股权信息",
+    "requires_member_authorization": false,
+    "default_granted_to": "企业应用与已备案合作方应用"
+  },
+  {
+    "scope": "company_profile:write",
+    "title": "企业档案维护",
+    "class": "write",
+    "data_range": "本 org 公开档案字段；不含认证状态、会员等级等平台侧字段",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "resources:read",
+    "title": "资源对接目录",
+    "class": "read",
+    "data_range": "资源 ID、类型、名称、可对接时段、所属企业公开名；不含内部报价、联系人、历史成交",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "leads:read",
+    "title": "商机线索读取",
+    "class": "read",
+    "data_range": "本 org 收到的线索：线索 ID、来源渠道、需求摘要、状态；联系人仅「姓+称谓」，手机号掩码后 4 位",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "leads:write",
+    "title": "商机线索提交",
+    "class": "write",
+    "data_range": "提交或更新本 org 商机与对接资源意向；不可读取其他 org 线索，不可改派他人线索",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "members:read",
+    "title": "成员基础信息",
+    "class": "read",
+    "data_range": "本 org 成员 ID、显示名、职位、部门；不含手机、邮箱、证件、薪酬与考勤",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "webhooks:manage",
+    "title": "Webhook 订阅管理",
+    "class": "write",
+    "data_range": "本 app 的订阅增删改、签名密钥轮换、投递日志；不可读取其他 app 的订阅与日志",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "usage:read",
+    "title": "配额与用量读取",
+    "class": "read",
+    "data_range": "本 app 的调用量、配额余量、限流命中数、错误率与延迟聚合；不含其他 app 数据",
+    "requires_member_authorization": false,
+    "default_granted_to": "企业应用"
+  },
+  {
+    "scope": "audit:read",
+    "title": "调用审计读取",
+    "class": "read",
+    "data_range": "本 app 的调用审计：请求 ID、方法、路径模板、状态码、耗时、来源 IP；不含请求体与令牌明文",
+    "requires_member_authorization": true,
+    "default_granted_to": "企业应用"
+  }
+]

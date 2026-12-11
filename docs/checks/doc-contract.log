@@ -1,0 +1,16 @@
+design_sections_total=8
+design_core_sections=6
+design_section_0=范围与边界
+design_section_1=应用模型 open_app
+design_section_2=鉴权
+design_section_3=限流
+design_section_4=Webhook
+design_section_5=审计与配额看板
+design_section_6=网关选型
+design_section_7=实施计划与风险
+scopes_total=13
+scopes_with_data_range=13
+scopes_requiring_member_auth=10
+gateway_dimensions=6
+gateway_option_rows=4
+EXIT=0

@@ -1,0 +1,12 @@
+[project]
+name = "clawhunt-open-platform-design"
+version = "0.1.0"
+description = "会员空间平台开放平台设计草案：应用模型、鉴权、限流、Webhook、审计与网关选型"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

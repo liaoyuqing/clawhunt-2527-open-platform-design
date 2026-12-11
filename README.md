@@ -1,0 +1,95 @@
+# 会员空间平台开放平台设计草案
+
+面向会员空间平台二期的开放平台设计：应用模型、OAuth 2.0 鉴权、按应用与接口分级的
+限流、Webhook 事件与 HMAC-SHA256 签名、调用审计与配额看板，以及客户自有云内的网关
+选型。配套一份可运行的 Python 签名验签参考实现与固定测试向量。
+
+## 交付物
+
+| 交付物 | 路径 | 说明 |
+| --- | --- | --- |
+| 开放平台设计文档 | `docs/open-platform-design.md` | 6 个部分：应用模型、鉴权、限流、Webhook、审计与配额、网关选型 |
+| scope 清单表 | `scopes/scope-list.md`、`scopes/scopes.json` | 13 项，逐项写数据范围与是否需会员授权 |
+| 签名验签示例与测试向量 | `webhook/sign_verify.py`、`tests/test_webhook_sign.py` | 仅标准库，固定向量逐字节校验 |
+| 投递策略参考实现 | `webhook/delivery_policy.py`、`tests/test_delivery_policy.py` | 24 小时内最多 6 次、退避间隔、event_id 去重 |
+| 网关选型对比表 | `docs/gateway-comparison.md` | 4 个候选方案 × 6 个维度 |
+
+## 运行环境
+
+- Python 3.11+（本仓库在 3.11.9 上实测）。
+- 运行时零第三方依赖：签名、验签、退避与去重只用标准库 `hashlib`、`hmac`、`re`、`time`。
+- 测试依赖 pytest 8.3.4（`requirements-dev.txt`）。仓库不含服务端、数据库与任何外部调用，
+  测试不联网、不读环境变量、不需要账号。
+
+## 安装与运行
+
+```bash
+python -m pip install -r requirements-dev.txt   # 已有 pytest 可跳过
+python -m pytest                                # 运行全部测试
+python scripts/report_contract.py               # 打印文档契约实测计数
+```
+
+预期输出（本仓库实测）：
+
+```text
+$ python -m pytest
+48 passed in 0.28s
+
+$ python scripts/report_contract.py
+design_core_sections=6
+scopes_total=13
+gateway_dimensions=6
+gateway_option_rows=4
+```
+
+完整输出分别见 `docs/checks/pytest.log` 与 `docs/checks/doc-contract.log`（日志末行含
+`EXIT=0`）。若本机全局安装了 pytest-asyncio，日志中会出现一条与本项目无关的 asyncio
+配置弃用警告，不影响用例结果。
+
+## 签名与验签的最小用法
+
+```python
+from webhook.sign_verify import build_signature_header, verify_signature
+
+signing_key = "whsec_example"
+timestamp = 1765000000
+body = b'{"id":"evt_01","type":"booking.confirmed"}'
+
+header = build_signature_header(signing_key, timestamp, body)   # 发送端
+verify_signature(signing_key, header, body, now=timestamp + 5)  # 接收端，失败抛 SignatureError
+```
+
+接收端必须用原始请求体字节验签；时间戳容忍窗口默认 300 秒；密钥轮换期可传
+`previous_secret` 兼容旧密钥。
+
+## 目录结构
+
+```text
+docs/open-platform-design.md   设计文档（6 部分）
+docs/gateway-comparison.md     网关选型对比与部署拓扑
+docs/checks/                   实测日志（pytest、文档契约）
+scopes/scope-list.md           scope 清单表（13 项）
+scopes/scopes.json             清单的机器可读副本
+webhook/sign_verify.py         HMAC-SHA256 签名与验签
+webhook/delivery_policy.py     重试节奏、状态码判定、event_id 去重
+tests/                         48 个用例，覆盖向量、边界、文档契约与 scope 清单
+scripts/report_contract.py     文档契约计数
+```
+
+## AC 与证据
+
+| AC | 内容 | 证据 |
+| --- | --- | --- |
+| AC1 | 设计文档含 6 个部分 | `docs/open-platform-design.md`；`tests/test_docs_contract.py` 的章节与关键口径断言；`docs/checks/doc-contract.log` |
+| AC2 | scope ≥10，每项含数据范围与是否需授权 | `scopes/scope-list.md`（13 项）、`scopes/scopes.json`；清单条目与 Markdown 一致性测试 |
+| AC3 | 签名验签示例可运行、附测试向量且验签通过 | `webhook/sign_verify.py`、`tests/test_webhook_sign.py`（固定向量 `534d0714...`）；`docs/checks/pytest.log` |
+| AC4 | 网关对比表 ≥4 维度 | `docs/gateway-comparison.md`（4 方案 × 6 维度）；维度与候选行解析测试 |
+
+## 边界与假设
+
+- S2-IAM 尚未交付：设计按 `IamAdapter` 接口桩假设角色与数据范围，契约固定，替换实现
+  不影响调用方。
+- 不开放金额计算、支付、合同与会员个人敏感信息批量导出；不设对应 scope。
+- 所有示例中的企业、人员、预订与事件数据均为虚构；仓库不含任何真实凭据或客户名称。
+- 本仓库是设计与参考实现，不是可部署网关；APISIX 接入为二期计划，文中资源与运维估算
+  已标注为估算，实施前需在客户环境做基准测试。
