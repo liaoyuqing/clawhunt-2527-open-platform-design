@@ -98,6 +98,21 @@ scripts/run_demo.py            签名与验签演示
 | AC3 | 签名验签示例可运行、附测试向量且验签通过 | `webhook/sign_verify.py`、`tests/test_webhook_sign.py`（固定向量 `534d0714...`）；`docs/checks/pytest.log` |
 | AC4 | 网关对比表 ≥4 维度 | `docs/gateway-comparison.md`（4 方案 × 6 维度）；维度与候选行解析测试 |
 
+## 后续工单拆分建议
+
+1. 应用 CRUD 与审核流：`open_app` 表、状态机、回调地址校验、scope 变更复审。
+2. OAuth 服务端：`client_credentials` 与 `authorization_code`+PKCE、令牌哈希存储、吊销与轮换。
+3. 限流中间件：Redis 令牌桶、按 `app_id` 与读写分级、429 与 `Retry-After` 响应头。
+4. Webhook 投递器：事件总线、HMAC 签名、指数退避、`event_id` 去重与死信队列。
+5. 审计与配额看板：调用日志管道、按应用聚合、配额余量与告警规则。
+
+## 评审待拍板
+
+- 限流起步值是否采用读 60 次/分、写 10 次/分。
+- scope 默认授予策略：建议默认不授予、按需申请并由会员管理员确认。
+- Webhook 重试上限是否固定为 24 小时内 6 次。
+- 网关是否有既有运维偏好（影响 APISIX 与 Kong 的最终选择）。
+
 ## 边界与假设
 
 - S2-IAM 尚未交付：设计按 `IamAdapter` 接口桩假设角色与数据范围，契约固定，替换实现
