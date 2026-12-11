@@ -33,7 +33,7 @@ python scripts/report_contract.py               # 打印文档契约实测计数
 
 ```text
 $ python -m pytest
-48 passed in 0.21s
+48 passed
 
 $ python scripts/report_contract.py
 design_core_sections=6
@@ -42,7 +42,7 @@ gateway_dimensions=6
 gateway_option_rows=4
 ```
 
-末行耗时随机器浮动，以上为本次实测；`docs/checks/pytest.log` 是权威记录。
+pytest 末行会附带耗时（本次实测见 `docs/checks/pytest.log`），用例数与退出码不受影响。
 
 完整输出分别见 `docs/checks/pytest.log` 与 `docs/checks/doc-contract.log`（日志末行含
 `EXIT=0`）。若本机全局安装了 pytest-asyncio，日志中会出现一条与本项目无关的 asyncio
