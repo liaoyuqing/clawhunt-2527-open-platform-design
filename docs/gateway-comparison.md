@@ -37,3 +37,17 @@
   key 形如 `rl:{app_id}:{read|write}`。
 - 审计：APISIX 访问日志写入内部日志管道，应用侧再补业务审计（scope、org_id）。
 - 出站：不配置任何境外上游，插件市场仅使用本地镜像仓库分发的插件。
+## 参考资料与访问日期
+
+以下链接用于核对许可证与插件能力，访问日期均为 2026-12-11：
+
+- Apache APISIX 官方站点：https://apisix.apache.org/
+- Apache APISIX 许可证（Apache-2.0）：https://github.com/apache/apisix/blob/master/LICENSE
+- Apache APISIX limit-count 插件：https://apisix.apache.org/docs/apisix/plugins/limit-count/
+- Kong Gateway OSS 官方站点：https://konghq.com/products/kong-gateway
+- Kong 开源仓库与许可证：https://github.com/Kong/kong/blob/master/LICENSE
+- Higress 官方站点：https://higress.io/
+- Higress 仓库与许可证：https://github.com/alibaba/higress/blob/main/LICENSE
+- Nginx 许可证（BSD-2-Clause）：https://nginx.org/LICENSE
+
+许可证结论以各仓库 LICENSE 文件为准；若客户环境使用企业版或托管服务，需另行核对商业条款。

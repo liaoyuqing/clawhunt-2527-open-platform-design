@@ -1,0 +1,4 @@
+signature header: t=1765000000,v1=8435cf2d482da2d9e721338735bccdfbff26ef7099ac6583d3a37ad425dc1b51
+verify(original) -> True
+verify(tampered) -> False: 签名不匹配
+EXIT=0

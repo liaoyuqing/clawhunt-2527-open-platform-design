@@ -2,6 +2,12 @@ C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\pytest_asyncio\plugin.py:
 The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
 
   warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
-................................................                         [100%]
-48 passed in 0.14s
+...................................................                      [100%]
+============================== warnings summary ===============================
+tests/test_openapi.py::test_spec_is_valid_openapi
+  C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\openapi_spec_validator\shortcuts.py:73: DeprecationWarning: validate_spec shortcut is deprecated. Use validate instead.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+51 passed, 1 warning in 0.83s
 EXIT=0

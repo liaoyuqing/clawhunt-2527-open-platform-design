@@ -13,12 +13,15 @@
 | 签名验签示例与测试向量 | `webhook/sign_verify.py`、`tests/test_webhook_sign.py` | 仅标准库，固定向量逐字节校验 |
 | 投递策略参考实现 | `webhook/delivery_policy.py`、`tests/test_delivery_policy.py` | 24 小时内最多 6 次、退避间隔、event_id 去重 |
 | 网关选型对比表 | `docs/gateway-comparison.md` | 4 个候选方案 × 6 个维度 |
+| 接口草案 | `docs/openapi-draft.yaml` | OpenAPI 3.0.3，8 条路径 / 9 个操作，供工单拆分 |
+| 签名演示脚本 | `scripts/run_demo.py` | 一条命令跑签名 → 验签通过 → 篡改失败 |
 
 ## 运行环境
 
 - Python 3.11+（本仓库在 3.11.9 上实测）。
 - 运行时零第三方依赖：签名、验签、退避与去重只用标准库 `hashlib`、`hmac`、`re`、`time`。
-- 测试依赖 pytest 8.3.4（`requirements-dev.txt`）。仓库不含服务端、数据库与任何外部调用，
+- 测试依赖 pytest 8.3.4、PyYAML 与 openapi-spec-validator（`requirements-dev.txt`），
+   仅用于校验 `docs/openapi-draft.yaml`。仓库不含服务端、数据库与任何外部调用，
   测试不联网、不读环境变量、不需要账号。
 
 ## 安装与运行
@@ -27,19 +30,25 @@
 python -m pip install -r requirements-dev.txt   # 已有 pytest 可跳过
 python -m pytest                                # 运行全部测试
 python scripts/report_contract.py               # 打印文档契约实测计数
+python scripts/run_demo.py                      # 签名、验签、篡改失败三段演示
 ```
 
 预期输出（本仓库实测）：
 
 ```text
 $ python -m pytest
-48 passed
+51 passed
 
 $ python scripts/report_contract.py
 design_core_sections=6
 scopes_total=13
 gateway_dimensions=6
 gateway_option_rows=4
+
+$ python scripts/run_demo.py
+signature header: t=1765000000,v1=<64 位十六进制>
+verify(original) -> True
+verify(tampered) -> False: <失败原因>
 ```
 
 pytest 末行会附带耗时（本次实测见 `docs/checks/pytest.log`），用例数与退出码不受影响。
@@ -69,13 +78,15 @@ verify_signature(signing_key, header, body, now=timestamp + 5)  # 接收端，�
 ```text
 docs/open-platform-design.md   设计文档（6 部分）
 docs/gateway-comparison.md     网关选型对比与部署拓扑
+docs/openapi-draft.yaml        接口草案（OpenAPI 3.0.3）
 docs/checks/                   实测日志（pytest、文档契约）
 scopes/scope-list.md           scope 清单表（13 项）
 scopes/scopes.json             清单的机器可读副本
 webhook/sign_verify.py         HMAC-SHA256 签名与验签
 webhook/delivery_policy.py     重试节奏、状态码判定、event_id 去重
-tests/                         48 个用例，覆盖向量、边界、文档契约与 scope 清单
+tests/                         51 个用例，覆盖向量、边界、文档契约、scope 清单与 openapi 草案
 scripts/report_contract.py     文档契约计数
+scripts/run_demo.py            签名与验签演示
 ```
 
 ## AC 与证据

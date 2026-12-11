@@ -1,0 +1,543 @@
+openapi: 3.0.3
+info:
+  title: 会员空间平台开放平台 API（草案）
+  version: 0.1.0
+  description: |
+    二期开放平台的接口草案，只覆盖本设计涉及的应用、事件、预订、Webhook 订阅、
+    审计与用量查询；用于评审与后续工单拆分，不是最终契约。所有示例均为虚构数据。
+  contact:
+    name: 开放平台设计评审
+    url: https://example.com/open-platform
+servers:
+  - url: https://api.example.com
+    description: 客户自有云生产入口（示意）
+security:
+  - bearerAuth: []
+tags:
+  - name: 鉴权
+  - name: 应用
+  - name: 活动
+  - name: 预订
+  - name: Webhook
+  - name: 审计与用量
+paths:
+  /oauth/token:
+    post:
+      tags: [鉴权]
+      summary: 客户端凭证、授权码或刷新令牌换取 access_token
+      description: client_credentials 与 authorization_code+PKCE 共用此端点；
+        access_token 有效期 2 小时，refresh_token 30 天，服务端只保存令牌哈希。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [grant_type, client_id]
+              properties:
+                grant_type:
+                  type: string
+                  enum: [client_credentials, authorization_code, refresh_token]
+                client_id:
+                  type: string
+                client_secret:
+                  type: string
+                  format: password
+                code:
+                  type: string
+                code_verifier:
+                  type: string
+                  description: PKCE code_verifier（S256，43-128 字符）
+                refresh_token:
+                  type: string
+                scope:
+                  type: string
+                  description: 空格分隔的 scope，只能收窄应用已获授范围
+      responses:
+        '200':
+          description: 令牌签发成功
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /open/v1/apps/{app_id}:
+    get:
+      tags: [应用]
+      summary: 查询应用自身信息
+      x-required-scope: none
+      parameters:
+        - $ref: '#/components/parameters/AppId'
+      responses:
+        '200':
+          description: 应用信息
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/App'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /open/v1/events:
+    get:
+      tags: [活动]
+      summary: 分页读取本 org 的活动
+      x-required-scope: events:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: 活动列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Event'
+                  next_cursor:
+                    type: string
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [活动]
+      summary: 创建活动草稿
+      x-required-scope: events:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /open/v1/bookings:
+    get:
+      tags: [预订]
+      summary: 分页读取本 org 的空间预订
+      x-required-scope: bookings:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, confirmed, cancelled]
+      responses:
+        '200':
+          description: 预订列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Booking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      tags: [预订]
+      summary: 创建预订
+      x-required-scope: bookings:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /open/v1/webhook-subscriptions:
+    get:
+      tags: [Webhook]
+      summary: 列出本应用的订阅
+      x-required-scope: webhooks:manage
+      responses:
+        '200':
+          description: 订阅列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WebhookSubscription'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Webhook]
+      summary: 创建订阅
+      description: 返回的 signing_secret 只在创建时明文出现一次，服务端只存哈希。
+      x-required-scope: webhooks:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookSubscriptionInput'
+      responses:
+        '201':
+          description: 已创建（含一次性 signing_secret）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookSubscription'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /open/v1/webhook-subscriptions/{subscription_id}:
+    delete:
+      tags: [Webhook]
+      summary: 取消订阅
+      x-required-scope: webhooks:manage
+      parameters:
+        - name: subscription_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: 已取消
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /open/v1/audit-logs:
+    get:
+      tags: [审计与用量]
+      summary: 读取本应用的调用审计
+      x-required-scope: audit:read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - name: since
+          in: query
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: 审计列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /open/v1/usage:
+    get:
+      tags: [审计与用量]
+      summary: 读取配额与用量聚合
+      x-required-scope: usage:read
+      responses:
+        '200':
+          description: 用量聚合
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: access_token 为不透明令牌；服务端按令牌哈希查询，不信任 JWT 自声明。
+  parameters:
+    AppId:
+      name: app_id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^app_[a-z0-9]{12,32}$'
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: 参数或授权请求不合法
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: 令牌缺失、过期或 scope 不足
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: 资源不存在或不属于本应用
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooManyRequests:
+      description: 超过按 app_id 与读写分级的限流阈值
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: 建议重试等待秒数
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, request_id]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        request_id:
+          type: string
+    TokenResponse:
+      type: object
+      required: [access_token, token_type, expires_in]
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          enum: [Bearer]
+        expires_in:
+          type: integer
+          example: 7200
+        refresh_token:
+          type: string
+          description: 仅 authorization_code 与 refresh_token 流程返回
+        scope:
+          type: string
+    App:
+      type: object
+      properties:
+        app_id:
+          type: string
+        name:
+          type: string
+        org_id:
+          type: string
+        status:
+          type: string
+          enum: [draft, reviewing, active, suspended, revoked]
+        scopes:
+          type: array
+          items:
+            type: string
+        redirect_uris:
+          type: array
+          items:
+            type: string
+            format: uri
+    Event:
+      type: object
+      properties:
+        event_id:
+          type: string
+        title:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        venue:
+          type: string
+        status:
+          type: string
+          enum: [draft, published, cancelled]
+    EventInput:
+      type: object
+      required: [title, starts_at, ends_at]
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        venue:
+          type: string
+    Booking:
+      type: object
+      properties:
+        booking_id:
+          type: string
+        space_id:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        attendees:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled]
+    BookingInput:
+      type: object
+      required: [space_id, starts_at, ends_at, attendees]
+      properties:
+        space_id:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        attendees:
+          type: integer
+          minimum: 1
+    WebhookSubscription:
+      type: object
+      properties:
+        subscription_id:
+          type: string
+        url:
+          type: string
+          format: uri
+        events:
+          type: array
+          items:
+            type: string
+            enum: [event.published, booking.confirmed, booking.cancelled, app.scope_changed, app.revoked]
+        status:
+          type: string
+          enum: [active, paused]
+        signing_secret:
+          type: string
+          description: 仅创建响应返回一次
+    WebhookSubscriptionInput:
+      type: object
+      required: [url, events]
+      properties:
+        url:
+          type: string
+          format: uri
+        events:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [event.published, booking.confirmed, booking.cancelled, app.scope_changed, app.revoked]
+    AuditEntry:
+      type: object
+      properties:
+        request_id:
+          type: string
+        app_id:
+          type: string
+        scope:
+          type: string
+        method:
+          type: string
+        path:
+          type: string
+        status_code:
+          type: integer
+        latency_ms:
+          type: integer
+        ip:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Usage:
+      type: object
+      properties:
+        app_id:
+          type: string
+        read_calls_today:
+          type: integer
+        write_calls_today:
+          type: integer
+        read_limit_per_min:
+          type: integer
+          example: 60
+        write_limit_per_min:
+          type: integer
+          example: 10
+        error_rate:
+          type: number
+          format: float
+        throttled_count:
+          type: integer
