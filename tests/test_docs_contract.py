@@ -10,13 +10,15 @@ GATEWAY = ROOT / "docs" / "gateway-comparison.md"
 SCOPES_JSON = ROOT / "scopes" / "scopes.json"
 SCOPES_MD = ROOT / "scopes" / "scope-list.md"
 
+# AC1：6 个核心编号章节固定为 应用模型、鉴权、scope、限流、Webhook、审计；
+# 网关选型保留为非核心章节，不计入这 6 部分。
 REQUIRED_SECTIONS = {
     "1": "应用模型",
     "2": "鉴权",
-    "3": "限流",
-    "4": "Webhook",
-    "5": "审计",
-    "6": "网关",
+    "3": "scope",
+    "4": "限流",
+    "5": "Webhook",
+    "6": "审计",
 }
 
 
@@ -25,7 +27,7 @@ def _design_text() -> str:
 
 
 def test_design_document_has_six_sections() -> None:
-    """AC1：设计文档必须包含应用模型、鉴权、限流、Webhook、审计与配额、网关选型。"""
+    """AC1：设计文档必须按验收标准包含应用模型、鉴权、scope、限流、Webhook、审计与配额 6 部分。"""
     text = _design_text()
     headings = dict(
         re.findall(r"^## (\d)\. (.+)$", text, flags=re.MULTILINE)
@@ -35,6 +37,33 @@ def test_design_document_has_six_sections() -> None:
         assert keyword in headings[number], (
             f"第 {number} 部分标题应包含 {keyword}，实际为 {headings[number]}"
         )
+
+
+def _scope_section() -> str:
+    match = re.search(
+        r"^## 3\. scope[^\n]*\n(.*?)(?=^## \d+\. )",
+        _design_text(),
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    assert match, "缺少第 3 部分 scope"
+    return match.group(1)
+
+
+def test_design_document_scope_section_embeds_catalog() -> None:
+    """AC1/AC2：scope 章节须写明命名、读写分类、会员授权、最小授权与变更复审，并嵌入 13 项清单。"""
+    section = _scope_section()
+    for token in ("命名规则", "读写分类", "会员授权", "最小授权", "变更复审", "13 项"):
+        assert token in section, f"scope 章节缺少：{token}"
+    names = [
+        item["scope"]
+        for item in json.loads(SCOPES_JSON.read_text(encoding="utf-8"))
+    ]
+    table_rows = re.findall(
+        r"^\| `([a-z_]+:[a-z_]+)` \|", section, flags=re.MULTILINE
+    )
+    assert len(names) == 13
+    assert len(table_rows) == len(names), "scope 章节清单条数与 JSON 不一致"
+    assert set(table_rows) == set(names), "scope 章节清单条目与 JSON 不一致"
 
 
 def test_design_document_states_auth_and_limit_constants() -> None:

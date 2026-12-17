@@ -13,6 +13,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+# 验收标准 AC1 的 6 个核心章节：编号 -> 标题必须包含的关键词。
+# 网关选型不在这 6 部分之内，作为非核心章节保留。
+AC_CORE_SECTIONS = {
+    "1": "应用模型",
+    "2": "鉴权",
+    "3": "scope",
+    "4": "限流",
+    "5": "Webhook",
+    "6": "审计",
+}
+
 
 def main() -> int:
     design = (ROOT / "docs" / "open-platform-design.md").read_text(encoding="utf-8")
@@ -34,9 +45,21 @@ def main() -> int:
         if not all(set(cell.strip()) <= {"-", ":"} for cell in row.strip("|").split("|"))
     ]
 
-    core = [(number, title) for number, title in headings if 1 <= int(number) <= 6]
+    core = [
+        (number, title)
+        for number, title in headings
+        if number in AC_CORE_SECTIONS
+    ]
+    core_match_ac = (
+        len(core) == len(AC_CORE_SECTIONS)
+        and all(AC_CORE_SECTIONS[number] in title for number, title in core)
+    )
     print(f"design_sections_total={len(headings)}")
     print(f"design_core_sections={len(core)}")
+    print(
+        "design_core_sections_match_ac="
+        + ("true" if core_match_ac else "false")
+    )
     for number, title in headings:
         print(f"design_section_{number}={title.strip()}")
     print(f"scopes_total={len(scopes)}")
@@ -49,7 +72,7 @@ def main() -> int:
     )
     print(f"gateway_dimensions={len(header) - 2}")
     print(f"gateway_option_rows={len(options)}")
-    return 0
+    return 0 if core_match_ac else 1
 
 
 if __name__ == "__main__":

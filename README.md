@@ -8,7 +8,7 @@
 
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
-| 开放平台设计文档 | `docs/open-platform-design.md` | 6 个部分：应用模型、鉴权、限流、Webhook、审计与配额、网关选型 |
+| 开放平台设计文档 | `docs/open-platform-design.md` | 6 个核心部分：应用模型、鉴权、scope、限流、Webhook、审计与配额；网关选型另列非核心章节 |
 | scope 清单表 | `scopes/scope-list.md`、`scopes/scopes.json` | 13 项，逐项写数据范围与是否需会员授权 |
 | 签名验签示例与测试向量 | `webhook/sign_verify.py`、`tests/test_webhook_sign.py` | 仅标准库，固定向量逐字节校验 |
 | 投递策略参考实现 | `webhook/delivery_policy.py`、`tests/test_delivery_policy.py` | 24 小时内最多 6 次、退避间隔、event_id 去重 |
@@ -28,7 +28,7 @@
 
 ```bash
 python -m pip install -r requirements-dev.txt   # 已有 pytest 可跳过
-python -m pytest                                # 运行全部测试
+python -m pytest -W ignore                      # 运行全部测试（抑制第三方弃用警告）
 python scripts/report_contract.py               # 打印文档契约实测计数
 python scripts/run_demo.py                      # 签名、验签、篡改失败三段演示
 ```
@@ -36,11 +36,12 @@ python scripts/run_demo.py                      # 签名、验签、篡改失败
 预期输出（本仓库实测）：
 
 ```text
-$ python -m pytest
-51 passed
+$ python -m pytest -W ignore
+52 passed
 
 $ python scripts/report_contract.py
 design_core_sections=6
+design_core_sections_match_ac=true
 scopes_total=13
 gateway_dimensions=6
 gateway_option_rows=4
@@ -54,8 +55,9 @@ verify(tampered) -> False: <失败原因>
 pytest 末行会附带耗时（本次实测见 `docs/checks/pytest.log`），用例数与退出码不受影响。
 
 完整输出分别见 `docs/checks/pytest.log` 与 `docs/checks/doc-contract.log`（日志末行含
-`EXIT=0`）。若本机全局安装了 pytest-asyncio，日志中会出现一条与本项目无关的 asyncio
-配置弃用警告，不影响用例结果。
+`EXIT=0`）。日志由 `python -m pytest -W ignore` 生成，用于抑制本机全局安装的
+pytest-asyncio 与 openapi-spec-validator 的弃用警告、避免把第三方库路径写进仓库日志；
+直接运行 `python -m pytest` 时这些警告仍可能出现，不影响用例结果。
 
 ## 签名与验签的最小用法
 
@@ -76,7 +78,7 @@ verify_signature(signing_key, header, body, now=timestamp + 5)  # 接收端，�
 ## 目录结构
 
 ```text
-docs/open-platform-design.md   设计文档（6 部分）
+docs/open-platform-design.md   设计文档（6 个核心部分 + 网关选型）
 docs/gateway-comparison.md     网关选型对比与部署拓扑
 docs/openapi-draft.yaml        接口草案（OpenAPI 3.0.3）
 docs/checks/                   实测日志（pytest、文档契约）
@@ -84,7 +86,7 @@ scopes/scope-list.md           scope 清单表（13 项）
 scopes/scopes.json             清单的机器可读副本
 webhook/sign_verify.py         HMAC-SHA256 签名与验签
 webhook/delivery_policy.py     重试节奏、状态码判定、event_id 去重
-tests/                         51 个用例，覆盖向量、边界、文档契约、scope 清单与 openapi 草案
+tests/                         52 个用例，覆盖向量、边界、文档契约、scope 清单与 openapi 草案
 scripts/report_contract.py     文档契约计数
 scripts/run_demo.py            签名与验签演示
 ```
@@ -93,7 +95,7 @@ scripts/run_demo.py            签名与验签演示
 
 | AC | 内容 | 证据 |
 | --- | --- | --- |
-| AC1 | 设计文档含 6 个部分 | `docs/open-platform-design.md`；`tests/test_docs_contract.py` 的章节与关键口径断言；`docs/checks/doc-contract.log` |
+| AC1 | 设计文档含应用模型、鉴权、scope、限流、Webhook、审计 6 部分 | `docs/open-platform-design.md` 第 1–6 节（含 13 项 scope 清单）；`tests/test_docs_contract.py` 的 6 部分标题、scope 清单嵌入与关键口径断言；`docs/checks/doc-contract.log` |
 | AC2 | scope ≥10，每项含数据范围与是否需授权 | `scopes/scope-list.md`（13 项）、`scopes/scopes.json`；清单条目与 Markdown 一致性测试 |
 | AC3 | 签名验签示例可运行、附测试向量且验签通过 | `webhook/sign_verify.py`、`tests/test_webhook_sign.py`（固定向量 `534d0714...`）；`docs/checks/pytest.log` |
 | AC4 | 网关对比表 ≥4 维度 | `docs/gateway-comparison.md`（4 方案 × 6 维度）；维度与候选行解析测试 |
